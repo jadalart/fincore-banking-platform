@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FinCore Banking Platform
 
 A cloud-native banking application built as a hands-on DevOps engineering project.
@@ -54,3 +55,6 @@ The platform will contain:
 
 FinCore is an educational project only. It is not intended for real banking operations, financial transactions, or production use.
 
+=======
+# fincore-banking-platform
+>>>>>>> 5552a859d6bd6b2e35be40de2e2faa836171df91
