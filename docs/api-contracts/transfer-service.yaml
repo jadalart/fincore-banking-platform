@@ -1,0 +1,208 @@
+openapi: 3.1.0
+
+info:
+  title: FinCore Transfer Service API
+  description: API contract for simulated fund transfers.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8004
+    description: Local development server
+
+tags:
+  - name: Transfers
+    description: Fund transfer operations
+
+paths:
+  /api/v1/transfers:
+    post:
+      tags:
+        - Transfers
+      summary: Initiate a fund transfer
+      operationId: createTransfer
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Unique key used to prevent duplicate transfer processing.
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCreateRequest'
+      responses:
+        '202':
+          description: Transfer accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '400':
+          description: Invalid transfer request
+        '401':
+          description: Authentication required
+        '403':
+          description: Insufficient permissions
+        '409':
+          description: Idempotency conflict
+        '422':
+          description: Validation error
+        '503':
+          description: Required service unavailable
+
+    get:
+      tags:
+        - Transfers
+      summary: List transfers
+      operationId: listTransfers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Transfer list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferListResponse'
+        '401':
+          description: Authentication required
+
+  /api/v1/transfers/{transfer_id}:
+    get:
+      tags:
+        - Transfers
+      summary: Get transfer details
+      operationId: getTransfer
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TransferId'
+      responses:
+        '200':
+          description: Transfer details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Transfer not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TransferId:
+      name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    TransferCreateRequest:
+      type: object
+      required:
+        - source_account_id
+        - destination_account_id
+        - amount
+        - currency
+      properties:
+        source_account_id:
+          type: string
+          format: uuid
+        destination_account_id:
+          type: string
+          format: uuid
+        amount:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+          example: "500.00"
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: INR
+        description:
+          type: string
+          maxLength: 255
+
+    Transfer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_account_id:
+          type: string
+          format: uuid
+        destination_account_id:
+          type: string
+          format: uuid
+        amount:
+          type: string
+          example: "500.00"
+        currency:
+          type: string
+          example: INR
+        status:
+          type: string
+          enum:
+            - PENDING
+            - PROCESSING
+            - COMPLETED
+            - FAILED
+        created_at:
+          type: string
+          format: date-time
+
+    TransferResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Transfer'
+
+    TransferListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            total_pages:
+              type: integer

@@ -1,0 +1,230 @@
+openapi: 3.1.0
+
+info:
+  title: FinCore Account Service API
+  description: API contract for bank account management and balance inquiries.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8003
+    description: Local development server
+
+tags:
+  - name: Accounts
+    description: Bank account operations
+
+paths:
+  /api/v1/accounts:
+    post:
+      tags:
+        - Accounts
+      summary: Create a bank account
+      operationId: createAccount
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCreateRequest'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '401':
+          description: Authentication required
+        '409':
+          description: Account already exists
+        '422':
+          description: Validation error
+
+    get:
+      tags:
+        - Accounts
+      summary: List accounts
+      operationId: listAccounts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: customer_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Account list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountListResponse'
+        '401':
+          description: Authentication required
+
+  /api/v1/accounts/{account_id}:
+    get:
+      tags:
+        - Accounts
+      summary: Get account details
+      operationId: getAccount
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      responses:
+        '200':
+          description: Account details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Account not found
+
+  /api/v1/accounts/{account_id}/balance:
+    get:
+      tags:
+        - Accounts
+      summary: Get account balance
+      operationId: getAccountBalance
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      responses:
+        '200':
+          description: Account balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Account not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    AccountId:
+      name: account_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    AccountCreateRequest:
+      type: object
+      required:
+        - customer_id
+        - account_type
+        - currency
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        account_type:
+          type: string
+          enum:
+            - SAVINGS
+            - CURRENT
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: INR
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        account_number:
+          type: string
+        account_type:
+          type: string
+          enum:
+            - SAVINGS
+            - CURRENT
+        currency:
+          type: string
+        balance:
+          type: string
+          description: Decimal amount represented as a string to avoid floating-point precision issues.
+          example: "10000.00"
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - FROZEN
+            - CLOSED
+
+    AccountResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Account'
+
+    AccountListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            total_pages:
+              type: integer
+
+    BalanceResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            account_id:
+              type: string
+              format: uuid
+            available_balance:
+              type: string
+              example: "10000.00"
+            currency:
+              type: string
+              example: INR
