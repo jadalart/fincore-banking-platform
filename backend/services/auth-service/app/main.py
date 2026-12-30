@@ -1,9 +1,9 @@
-
 import logging
 
 from fastapi import FastAPI, HTTPException
 
 from app.config import settings
+from app.routes import router as auth_router
 from shared.exceptions import http_exception_handler
 from shared.logging_config import configure_logging
 
@@ -21,6 +21,8 @@ app.add_exception_handler(
     HTTPException,
     http_exception_handler,
 )
+
+app.include_router(auth_router)
 
 
 @app.get("/health", tags=["Health"])

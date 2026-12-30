@@ -1,3 +1,10 @@
 fastapi
 uvicorn[standard]
 pydantic-settings
+sqlalchemy[asyncio]
+asyncpg
+alembic
+pwdlib[argon2]
+PyJWT[crypto]
+
+email-validator

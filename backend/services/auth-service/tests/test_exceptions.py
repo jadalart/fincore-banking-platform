@@ -1,9 +1,7 @@
-
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from shared.exceptions import http_exception_handler
-
 
 error_app = FastAPI()
 
