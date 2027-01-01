@@ -2,9 +2,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import repository
+from app.jwt_tokens import create_access_token
 from app.models import User
 from app.security import hash_password, verify_password
-from app.token import create_access_token
 
 
 class AuthenticationError(Exception):

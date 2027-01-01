@@ -21,6 +21,9 @@ router = APIRouter(
     "/register",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
+    responses={
+        409: {"description": "An account with this email already exists."},
+    },
 )
 async def register(
     request: UserRegister,
@@ -45,6 +48,9 @@ async def register(
 @router.post(
     "/login",
     response_model=TokenResponse,
+    responses={
+        401: {"description": "Invalid email or password."},
+    },
 )
 async def login(
     request: UserLogin,
@@ -67,7 +73,13 @@ async def login(
         )
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    responses={
+        401: {"description": "Authentication required or invalid token."},
+    },
+)
 async def get_me(
     current_user=Depends(get_current_user),
 ):
